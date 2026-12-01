@@ -1,0 +1,9 @@
+GITHUB UPLOAD
+1. Extract this ZIP.
+2. Create a new empty repository on GitHub.
+3. Upload the extracted project files/folders (not the ZIP itself).
+4. Confirm .env.local is NOT uploaded. Only .env.example is safe to commit.
+5. In Vercel, choose Add New > Project, import the GitHub repository, add environment variables, and deploy.
+
+ANDROID NOTE
+You can do this from a mobile browser, but uploading many files is easier with GitHub's web upload page or GitHub Desktop on a computer. Do not share screenshots that expose secret keys.

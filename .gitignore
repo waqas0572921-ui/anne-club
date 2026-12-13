@@ -1,0 +1,17 @@
+# build output / tools
+bin/
+obj/
+out/
+.tools/
+# generated copies of shared/ (build.bat makes them)
+extension/com.mesh.workflow/js/shared/
+extension/com.mesh.workflow/css/theme.css
+manager/web/shared/
+# secrets - NEVER commit
+*.key
+*.pfx
+*.p12
+*.jwk.json
+private_key*
+OWNER/keys/
+.env

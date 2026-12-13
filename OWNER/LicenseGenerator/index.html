@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MESH WORKFLOW - License Generator (owner only)</title>
+<link rel="stylesheet" href="../../shared/theme.css">
+<style>
+  body { padding: 24px; font-size: 13px; max-width: 980px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 24px; } h1 em { font-style: italic; background: linear-gradient(90deg, var(--lav), var(--pink)); -webkit-background-clip: text; color: transparent; }
+  .panel { padding: 18px; margin: 14px 0; border-radius: 16px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  label { display: block; color: var(--muted); font-size: 11.5px; margin: 10px 0 4px; }
+  textarea.input { min-height: 90px; font-family: Consolas, monospace; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .mono { font-family: Consolas, monospace; word-break: break-all; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; } td, th { padding: 6px; border-bottom: 1px solid var(--stroke); text-align: left; }
+  .btn { min-height: 36px; padding: 8px 14px; }
+  .warnbox { border: 1px solid rgba(255,193,77,.4); background: rgba(255,193,77,.08); padding: 10px 12px; border-radius: 10px; color: var(--warn); }
+</style>
+</head>
+<body>
+<h1><em>MESH WORKFLOW</em> License Generator</h1>
+<p class="muted">Runs only in this browser, offline. The signing key never leaves this PC. Never send this file together with your key backup to anyone you do not trust: whoever has the key can make unlimited licenses.</p>
+
+<div class="panel glass" id="setup">
+  <h3>1. Signing key</h3>
+  <div id="keyState" class="muted">Checking...</div>
+  <div class="row">
+    <input id="pw" class="input" type="password" placeholder="Generator password" style="max-width:260px">
+    <button class="btn primary" id="unlock">Unlock</button>
+    <button class="btn" id="newKey">Create NEW key pair</button>
+    <button class="btn" id="importKey">Import key backup</button>
+    <button class="btn" id="exportKey">Export key backup</button>
+    <input type="file" id="importFile" accept=".json" hidden>
+  </div>
+  <div id="pubBox" hidden>
+    <label>Public key - paste into <b>shared/public-key.json</b> as "offline", commit, and build. (Safe to share.)</label>
+    <div class="row"><div class="mono grow" id="pub"></div><button class="btn" id="copyPub">Copy</button></div>
+  </div>
+</div>
+
+<div class="two">
+  <div class="panel glass">
+    <h3>2. Customer message</h3>
+    <label>Paste the customer's WHOLE WhatsApp message</label>
+    <textarea id="msg" class="input" placeholder="Assalam o Alaikum! ... Device ID: MWV1-..."></textarea>
+    <label>Detected Device ID</label><div id="did" class="mono muted">-</div>
+    <label>Customer name (optional, for your history)</label><input id="cname" class="input">
+    <div class="row">
+      <div class="grow"><label>Edition</label><select id="ed" class="input"><option>PRO</option><option>ULTIMATE</option><option>FREE</option></select></div>
+      <div class="grow"><label>Duration</label><select id="dur" class="input"><option value="30">1 month</option><option value="90">3 months</option><option value="180">6 months</option><option value="365" selected>1 year</option><option value="0">Lifetime</option></select></div>
+    </div>
+    <button class="btn primary" id="gen" style="width:100%;margin-top:14px">Generate</button>
+  </div>
+  <div class="panel glass">
+    <h3>3. Reply to send</h3>
+    <textarea id="reply" class="input" style="min-height:220px" readonly></textarea>
+    <div class="row"><button class="btn primary grow" id="copyReply">Copy reply</button><button class="btn" id="waReply">Open in WhatsApp</button></div>
+    <label>WhatsApp number of the customer (optional, for the button)</label><input id="cphone" class="input" placeholder="+92...">
+  </div>
+</div>
+
+<div class="panel glass">
+  <h3>History</h3>
+  <div class="row"><input id="hq" class="input grow" placeholder="Search name or device ID"><button class="btn" id="hExport">Export CSV</button></div>
+  <table id="hist"></table>
+</div>
+
+<script src="../../shared/license-core.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY_STORE = "mesh_gen_key_v1", HIST = "mesh_gen_history_v1";
+  var priv = null, pubB64 = null;
+  var enc = new TextEncoder(), dec = new TextDecoder();
+  function b64(buf) { var s = "", b = new Uint8Array(buf); for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); }
+  function unb64(s) { var bin = atob(s), out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+
+  async function kdf(pw, salt) {
+    var base = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: 250000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function seal(pw, jwk, pub) {
+    var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    var ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, await kdf(pw, salt), enc.encode(JSON.stringify(jwk)));
+    return { v: 1, salt: b64(salt), iv: b64(iv), ct: b64(ct), pub: pub };
+  }
+  async function open(pw, box) {
+    var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(box.iv) }, await kdf(pw, unb64(box.salt)), unb64(box.ct));
+    return JSON.parse(dec.decode(pt));
+  }
+  function stored() { try { return JSON.parse(localStorage.getItem(KEY_STORE)); } catch (e) { return null; } }
+  function state(msg) { $("keyState").innerHTML = msg; }
+  function showPub() { $("pubBox").hidden = !pubB64; $("pub").textContent = pubB64 || ""; }
+
+  function refresh() {
+    var s = stored();
+    if (!s) state("<span class='chip warn'>No key on this PC</span> Create a new key pair, or import your backup.");
+    else if (!priv) state("<span class='chip'>Key stored (locked)</span> Enter the password and press Unlock.");
+    else state("<span class='chip ok'>Unlocked</span> Ready to generate.");
+    pubB64 = s ? s.pub : null; showPub();
+  }
+
+  $("newKey").onclick = async function () {
+    var pw = $("pw").value;
+    if (pw.length < 8) { alert("Choose a password with at least 8 characters first."); return; }
+    if (stored() && !confirm("A key already exists. A NEW key makes every old license invalid after you rebuild with the new public key. Continue?")) return;
+    var kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    var jwk = await crypto.subtle.exportKey("jwk", kp.privateKey);
+    var pub = b64(await crypto.subtle.exportKey("spki", kp.publicKey));
+    localStorage.setItem(KEY_STORE, JSON.stringify(await seal(pw, jwk, pub)));
+    priv = kp.privateKey; refresh();
+    alert("Key created. Now press 'Export key backup' and keep that file safe (USB/cloud). Without it you cannot make licenses on another PC.");
+  };
+  $("unlock").onclick = async function () {
+    var s = stored(); if (!s) { alert("No key stored."); return; }
+    try {
+      var jwk = await open($("pw").value, s);
+      priv = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+      refresh();
+    } catch (e) { alert("Wrong password."); }
+  };
+  $("exportKey").onclick = function () {
+    var s = stored(); if (!s) { alert("No key stored."); return; }
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(s, null, 2)], { type: "application/json" }));
+    a.download = "MESH_signing_key_ENCRYPTED.json"; a.click();
+  };
+  $("importKey").onclick = function () { $("importFile").click(); };
+  $("importFile").onchange = function () {
+    var f = this.files[0]; if (!f) return;
+    f.text().then(function (t) { var j = JSON.parse(t); if (!j.ct || !j.pub) throw new Error("bad"); localStorage.setItem(KEY_STORE, JSON.stringify(j)); priv = null; refresh(); alert("Imported. Enter the password and Unlock."); })
+      .catch(function () { alert("Not a MESH key backup file."); });
+  };
+  $("copyPub").onclick = function () { navigator.clipboard.writeText(pubB64); };
+
+  $("msg").oninput = function () { var d = MWLicense.extractDeviceId(this.value); $("did").textContent = d || "not found"; $("did").className = "mono " + (d ? "" : "muted"); };
+
+  $("gen").onclick = async function () {
+    if (!priv) { alert("Unlock the key first."); return; }
+    var did = MWLicense.extractDeviceId($("msg").value);
+    if (!did) { alert("No Device ID (MWV1-...) found in the message."); return; }
+    var days = parseInt($("dur").value, 10), now = Date.now();
+    var payload = { v: 1, lid: "L" + now.toString(36).toUpperCase(), did: did, ed: $("ed").value, iat: now, exp: days ? now + days * 86400000 : 0, src: "offline", kid: "offline" };
+    if ($("cname").value.trim()) payload.name = $("cname").value.trim().slice(0, 40);
+    var token = await MWLicense.signWeb(payload, priv);
+    var until = days ? new Date(payload.exp).toDateString() : "Lifetime";
+    $("reply").value = "Assalam o Alaikum! Your MESH WORKFLOW " + payload.ed + " license is ready (valid: " + until + ").\n\n" + token +
+      "\n\nHow to activate: open MESH WORKFLOW (Manager > License, or AE panel > Settings), paste THIS WHOLE MESSAGE and press Activate.\nIt works only on your PC.";
+    var h = JSON.parse(localStorage.getItem(HIST) || "[]");
+    h.unshift({ at: now, name: payload.name || "", did: did, ed: payload.ed, exp: payload.exp, lid: payload.lid, token: token });
+    localStorage.setItem(HIST, JSON.stringify(h.slice(0, 2000)));
+    drawHist();
+  };
+  $("copyReply").onclick = function () { navigator.clipboard.writeText($("reply").value); };
+  $("waReply").onclick = function () { var n = $("cphone").value.replace(/[^0-9]/g, ""); window.open("https://wa.me/" + n + "?text=" + encodeURIComponent($("reply").value)); };
+
+  function drawHist() {
+    var q = ($("hq").value || "").toLowerCase(), h = JSON.parse(localStorage.getItem(HIST) || "[]");
+    var rows = h.filter(function (x) { return !q || (x.name + " " + x.did).toLowerCase().indexOf(q) >= 0; }).slice(0, 200);
+    $("hist").innerHTML = "<tr><th>Date</th><th>Name</th><th>Edition</th><th>Until</th><th>Device</th><th></th></tr>" + rows.map(function (x, i) {
+      return "<tr><td>" + new Date(x.at).toLocaleDateString() + "</td><td>" + (x.name || "-").replace(/</g, "&lt;") + "</td><td>" + x.ed + "</td><td>" + (x.exp ? new Date(x.exp).toLocaleDateString() : "Lifetime") +
+        "</td><td class='mono'>" + x.did.slice(0, 18) + "...</td><td><button class='btn' data-i='" + i + "'>Copy again</button> <button class='btn' data-r='" + i + "'>Renew</button></td></tr>";
+    }).join("");
+    $("hist").querySelectorAll("[data-i]").forEach(function (b) { b.onclick = function () { navigator.clipboard.writeText(rows[+b.dataset.i].token); }; });
+    $("hist").querySelectorAll("[data-r]").forEach(function (b) { b.onclick = function () { var x = rows[+b.dataset.r]; $("msg").value = "Device ID: " + x.did; $("msg").oninput(); $("cname").value = x.name || ""; $("ed").value = x.ed; window.scrollTo({ top: 0, behavior: "smooth" }); }; });
+  }
+  $("hq").oninput = drawHist;
+  $("hExport").onclick = function () {
+    var h = JSON.parse(localStorage.getItem(HIST) || "[]");
+    var csv = "date,name,edition,until,device,licenseId\n" + h.map(function (x) { return [new Date(x.at).toISOString(), '"' + (x.name || "").replace(/"/g, '""') + '"', x.ed, x.exp ? new Date(x.exp).toISOString() : "lifetime", x.did, x.lid].join(","); }).join("\n");
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "mesh_licenses.csv"; a.click();
+  };
+  refresh(); drawHist();
+})();
+</script>
+</body>
+</html>

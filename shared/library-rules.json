@@ -1,0 +1,84 @@
+{
+  "_readme": "Auto Create Folders rules. Folder names and keywords are configurable. Order: sidecar .mesh.json 'category' > user rules > keywords > Unsorted (review list).",
+  "categories": [
+    {
+      "folder": "CCs",
+      "keywords": [
+        "cc",
+        "color",
+        "colour",
+        "grade",
+        "lut",
+        "tint",
+        "glow",
+        "curves",
+        "vibrance",
+        "contrast"
+      ]
+    },
+    {
+      "folder": "Pumps",
+      "keywords": [
+        "pump",
+        "zoom",
+        "punch",
+        "pulse",
+        "thump",
+        "beat",
+        "bump"
+      ]
+    },
+    {
+      "folder": "Shakes",
+      "keywords": [
+        "shake",
+        "camera",
+        "cam",
+        "handheld",
+        "wiggle",
+        "earthquake",
+        "impact"
+      ]
+    },
+    {
+      "folder": "Twitch",
+      "keywords": [
+        "twitch",
+        "glitch",
+        "rgb",
+        "split",
+        "jitter",
+        "flicker",
+        "chromatic"
+      ]
+    }
+  ],
+  "unsortedFolder": "Unsorted",
+  "typeFolders": {
+    "SFX": [
+      ".wav",
+      ".mp3",
+      ".aif",
+      ".aiff",
+      ".ogg",
+      ".m4a"
+    ],
+    "Overlays/Video": [
+      ".mov",
+      ".mp4",
+      ".webm",
+      ".avi"
+    ],
+    "Overlays/Images": [
+      ".png",
+      ".jpg",
+      ".jpeg",
+      ".gif",
+      ".psd"
+    ]
+  },
+  "userRules": [],
+  "extraFolders": [
+    "Songs"
+  ]
+}

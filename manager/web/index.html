@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://mesh.app; img-src 'self' https://mesh.app data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://mesh.app">
+  <title>MESH WORKFLOW Manager</title>
+  <link rel="stylesheet" href="shared/theme.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="orb o1"></div><div class="orb o2"></div>
+  <aside class="nav glass">
+    <div class="logo-row"><img src="logo.png" alt=""><div><b>MESH</b><span>WORKFLOW</span><small>v1.1</small></div></div>
+    <nav id="nav"></nav>
+    <div class="nav-foot"><span id="navLic" class="chip">FREE</span></div>
+  </aside>
+  <main id="page" class="page"></main>
+  <footer class="bar">
+    <span id="bAe">After Effects: ...</span>
+    <span id="bExt">Extension: ...</span>
+    <span class="grow"></span>
+    <span id="bCpu">CPU --</span><span id="bRam">RAM --</span><span id="bGpu">GPU N/A</span>
+    <span id="bLic">License: ...</span>
+  </footer>
+  <div id="toasts" class="toast-wrap"></div>
+  <div id="modal" class="modal" hidden><div class="modal-card glass"></div></div>
+  <script src="shared/license-core.js"></script>
+  <script src="shared/library-core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

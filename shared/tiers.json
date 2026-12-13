@@ -1,0 +1,44 @@
+{
+  "_readme": "Which edition unlocks which tool group. Owner decision - edit freely. Groups are used by the panel (data-tier) and the Manager.",
+  "FREE": [
+    "create",
+    "align",
+    "anchor",
+    "ease-basic",
+    "markers",
+    "layer-basic",
+    "project-scan",
+    "library-browse",
+    "monitor"
+  ],
+  "PRO": [
+    "create",
+    "align",
+    "anchor",
+    "ease-basic",
+    "markers",
+    "layer-basic",
+    "project-scan",
+    "library-browse",
+    "monitor",
+    "timeline",
+    "curve-editor",
+    "expressions",
+    "text",
+    "shapes",
+    "audio",
+    "beat-tap",
+    "sfx",
+    "songs",
+    "overlays",
+    "presets",
+    "project-clean",
+    "render",
+    "social-export",
+    "library-organize",
+    "optimizer"
+  ],
+  "ULTIMATE": [
+    "*"
+  ]
+}

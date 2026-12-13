@@ -1,0 +1,6 @@
+*.bat text eol=crlf
+*.iss text eol=crlf
+*.png binary
+*.ico binary
+*.bmp binary
+*.pdf binary

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>MESH WORKFLOW</title>
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/panel.css">
+</head>
+<body>
+  <header class="top glass">
+    <img class="logo" src="assets/logo.png" alt="">
+    <div class="brand"><b>MESH</b> WORKFLOW <span class="ver">v1.1</span></div>
+    <span id="licChip" class="chip">FREE</span>
+    <button class="icon-btn" id="btnLite" title="Low-end mode (no blur, no animation)"></button>
+  </header>
+  <div class="search-row">
+    <input id="search" class="input" placeholder="Search any tool...  (Ctrl+K)" autocomplete="off">
+    <div id="searchResults" class="search-results glass" hidden></div>
+  </div>
+  <div class="body">
+    <nav id="sidebar" class="sidebar"></nav>
+    <main id="view" class="view"></main>
+  </div>
+  <footer class="status">
+    <span id="stCpu" title="CPU">CPU --</span>
+    <span id="stRam" title="RAM">RAM --</span>
+    <span id="stGpu" title="GPU (from Manager)">GPU N/A</span>
+    <span id="stAe" class="grow"></span>
+    <span class="muted">MESH WORKFLOW v1.1</span>
+  </footer>
+  <div id="toasts" class="toast-wrap"></div>
+  <div id="modal" class="modal" hidden><div class="modal-card glass"></div></div>
+
+  <script src="js/shared/license-core.js"></script>
+  <script src="js/shared/library-core.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/services.js"></script>
+  <script src="js/graph.js"></script>
+  <script src="js/library.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
